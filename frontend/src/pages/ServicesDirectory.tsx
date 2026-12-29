@@ -2,24 +2,69 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   FileCheck, GraduationCap, HeartPulse, Tractor, Building, Car, Home,
-  FileText, Search, ChevronRight, ArrowRight, Filter, AlertCircle, ExternalLink, Globe, ShieldCheck
+  FileText, Search, ChevronRight, ArrowRight, Filter, AlertCircle, ExternalLink, Globe, ShieldCheck, Bookmark
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { localizeService } from '../i18n/catalogHi';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { GovernmentService } from '../types';
 import { ConnectorChip } from '../components/ConnectorChip';
 
 export const ServicesDirectory: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const { isAuthenticated } = useAuth();
+  const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCategoryParam = searchParams.get('category') || 'ALL';
   const searchParam = searchParams.get('search') || '';
 
   const [services, setServices] = useState<GovernmentService[]>([]);
+  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [allServicesCount, setAllServicesCount] = useState<number>(14);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeCategory, setActiveCategory] = useState<string>(selectedCategoryParam);
   const [query, setQuery] = useState<string>(searchParam);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setBookmarkedIds(new Set());
+      return;
+    }
+    api
+      .get('/services/bookmarks')
+      .then((res) => {
+        const ids = new Set<string>((res.data.bookmarks || []).map((b: any) => b.service_id));
+        setBookmarkedIds(ids);
+      })
+      .catch(() => {});
+  }, [isAuthenticated]);
+
+  const toggleBookmark = async (serviceId: string) => {
+    if (!isAuthenticated) {
+      showToast('Sign in required', 'Please sign in to bookmark services.', 'warning');
+      return;
+    }
+    const isSaved = bookmarkedIds.has(serviceId);
+    try {
+      if (isSaved) {
+        await api.delete(`/services/${serviceId}/bookmark`);
+        setBookmarkedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(serviceId);
+          return next;
+        });
+        showToast('Removed', 'Service removed from bookmarks.', 'info');
+      } else {
+        await api.post(`/services/${serviceId}/bookmark`);
+        setBookmarkedIds((prev) => new Set(prev).add(serviceId));
+        showToast('Bookmarked', 'Service saved to your bookmarks.', 'success');
+      }
+    } catch (err: any) {
+      showToast('Error', err.response?.data?.error?.message || 'Unable to update bookmark', 'error');
+    }
+  };
 
   const isHindi = i18n.language === 'hi';
 
@@ -266,7 +311,8 @@ export const ServicesDirectory: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              {services.map((svc) => {
+              {services.map((rawSvc) => {
+                const svc = localizeService(rawSvc, isHindi);
                 const directUrl = getDirectPortalUrl(svc.code);
                 return (
                   <div
@@ -278,7 +324,7 @@ export const ServicesDirectory: React.FC = () => {
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-mono font-bold text-slate-500">{svc.code}</span>
                           <span className="text-[11px] font-bold bg-blue-50 text-[#08234D] px-2 py-0.5 rounded">
-                            {svc.category}
+                            {svc.categoryLabel || svc.category}
                           </span>
                         </div>
                         <h3 className="font-extrabold text-[#0F172A] text-lg">{svc.name}</h3>
@@ -301,6 +347,18 @@ export const ServicesDirectory: React.FC = () => {
                       </span>
 
                       <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleBookmark(svc.service_id)}
+                          aria-label={bookmarkedIds.has(svc.service_id) ? 'Remove bookmark' : 'Bookmark service'}
+                          className={`p-1.5 rounded-xl border transition-colors cursor-pointer ${
+                            bookmarkedIds.has(svc.service_id)
+                              ? 'bg-amber-50 border-amber-300 text-amber-600'
+                              : 'bg-white border-slate-200 text-slate-400 hover:text-slate-700'
+                          }`}
+                        >
+                          <Bookmark className="w-4 h-4" fill={bookmarkedIds.has(svc.service_id) ? 'currentColor' : 'none'} />
+                        </button>
                         <a
                           href={directUrl}
                           target="_blank"

@@ -41,6 +41,124 @@
     "cancel": "Cancel",
     "revoke": "Revoke Consent",
     "next": "Next >",
-    "back": "< Back"
+    "back": "< Back",
+    "save": "Save",
+    "refresh": "Refresh",
+    "delete": "Delete",
+    "close": "Close"
+  },
+  "dashboard": {
+    "workspace": "Citizen Workspace",
+    "welcome": "Welcome",
+    "completion": "Profile Completion",
+    "exploreServices": "Explore Services",
+    "totalApps": "Total Apps",
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "drafts": "Drafts",
+    "verifiedDocs": "Verified Docs",
+    "recentApps": "Recent Applications",
+    "trackByRef": "Track by Reference →",
+    "noApps": "No applications submitted yet. Browse the Services Directory to get started.",
+    "notifications": "Notifications",
+    "noNotifs": "No notifications yet.",
+    "recentActivity": "Recent Activity",
+    "noActivity": "No recorded activity yet.",
+    "eligibilityHistory": "Eligibility History",
+    "noEligibility": "No preliminary eligibility checks saved yet.",
+    "recommended": "Recommended Schemes",
+    "reapplyDraft": "Reapply Draft"
+  },
+  "vault": {
+    "title": "Private Document Vault",
+    "subtitle": "Secure, user-isolated document storage with magic-byte validation, malware screening & DigiLocker architecture",
+    "myVault": "My Vault",
+    "uploadTitle": "Upload Document (PDF, JPG, PNG)",
+    "docType": "Document Type",
+    "issuer": "Issuer (optional)",
+    "expiry": "Expiry Date (optional)",
+    "fileLabel": "File (max 5 MB)",
+    "uploadBtn": "Upload Securely",
+    "uploading": "Scanning & Uploading...",
+    "emptyTitle": "No documents uploaded yet",
+    "emptySub": "Upload a PDF, JPG, or PNG file using the form on the left.",
+    "digilockerTitle": "DigiLocker Integration",
+    "connect": "Connect DigiLocker",
+    "disconnect": "Disconnect & Revoke"
+  },
+  "profile": {
+    "title": "My Profile & Security",
+    "subtitle": "Manage your profile, verification status, password, and active sessions",
+    "personalInfo": "Personal Information",
+    "fullName": "Full Name",
+    "dob": "Date of Birth",
+    "gender": "Gender",
+    "category": "Category",
+    "state": "State",
+    "district": "District",
+    "address": "Address",
+    "annualIncome": "Annual Income (Rs.)",
+    "saveProfile": "Save Profile",
+    "changePassword": "Change Password",
+    "updatePassword": "Update Password",
+    "activeSessions": "Active Sessions",
+    "signOutAll": "Sign Out All Devices",
+    "deactivateTitle": "Deactivate Account",
+    "deactivateBtn": "Deactivate"
+  },
+  "admin": {
+    "title": "Admin Control Portal",
+    "subtitle": "Manage citizens, review queues, rules, services, consents, and CSV exports",
+    "overview": "Overview",
+    "citizens": "Citizens",
+    "applications": "Applications",
+    "documents": "Documents",
+    "consents": "Consents",
+    "rules": "Eligibility Rules",
+    "services": "Services"
+  },
+  "eligibility": {
+    "title": "Preliminary Eligibility Calculator",
+    "subtitle": "Database-driven versioned rules",
+    "disclaimer": "Eligibility results are preliminary assessments based on configured rules, not official government decisions.",
+    "selectRule": "Select Scheme Rule",
+    "checkBtn": "Check Preliminary Eligibility",
+    "eligible": "Preliminarily Eligible",
+    "ineligible": "Does Not Meet All Criteria / Incomplete"
+  },
+  "auth": {
+    "gatewayTitle": "SETU Citizen Gateway",
+    "gatewaySub": "Secure Multi-User Authentication",
+    "signIn": "Sign In",
+    "register": "Register",
+    "forgot": "Forgot password?",
+    "createAccount": "Create Account",
+    "backToSignIn": "Back to Sign In"
+  },
+  "track": {
+    "title": "Track Your Application",
+    "subtitle": "Enter your application reference number to check live processing status across government providers.",
+    "refLabel": "Application Reference Number"
+  },
+  "consent": {
+    "title": "Consent Management Dashboard",
+    "subtitle": "View, inspect, and revoke data sharing permissions granted to government services via SETU Gateway.",
+    "badge": "Consent-Driven Privacy Policy Active",
+    "loading": "Loading active citizen consents..."
+  },
+  "grievance": {
+    "title": "Lodge Citizen Grievance",
+    "subtitle": "Register your grievance or civic issue directly with the department for standardized SLA tracking.",
+    "successTitle": "Grievance Registered Successfully"
+  },
+  "help": {
+    "title": "Citizen Guidelines & FAQs",
+    "subtitle": "Frequently asked questions about SETU consent gateway architecture and citizen interoperability."
+  },
+  "footer": {
+    "nationalGateways": "National Gateways",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service"
   }
 }

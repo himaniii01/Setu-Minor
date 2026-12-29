@@ -1,127 +1,191 @@
 import { Request, Response } from 'express';
+import prisma from '../utils/prisma';
+import { AuthRequest } from '../middlewares/authMiddleware';
 import { sendStandardError } from '../utils/helpers';
+import { logAuditEvent } from '../middlewares/auditMiddleware';
+import {
+  evaluateEligibilityCriteria,
+  EligibilityCriteria,
+  PRELIMINARY_DISCLAIMER
+} from '../services/eligibilityEvaluator';
 
-export const checkEligibility = async (req: Request, res: Response) => {
+export const checkEligibility = async (req: AuthRequest, res: Response) => {
   try {
     const { scheme_code, fields = {} } = req.body;
 
-    if (!scheme_code) {
-      return sendStandardError(res, 400, 'VALIDATION_ERROR', 'Target scheme code is required');
+    // Look up latest active versioned rule from PostgreSQL
+    const rule = await prisma.eligibilityRule.findFirst({
+      where: {
+        scheme_code: scheme_code.trim(),
+        is_active: true,
+        effective_from: { lte: new Date() }
+      },
+      orderBy: { version: 'desc' }
+    });
+
+    if (!rule) {
+      return sendStandardError(
+        res,
+        404,
+        'ELIGIBILITY_RULE_NOT_FOUND',
+        `No active eligibility rule configured for scheme "${scheme_code}".`
+      );
     }
 
-    const reasons: string[] = [];
-    let isEligible = true;
-    let schemeTitle = '';
-    let benefit = '';
+    const evaluation = evaluateEligibilityCriteria(
+      (rule.criteria || {}) as EligibilityCriteria,
+      fields
+    );
 
-    switch (scheme_code) {
-      case 'SCH-POST-01': // Post-Matric Tuition Fee Reimbursement
-        schemeTitle = 'Post-Matric Tuition Fee Reimbursement';
-        benefit = '100% Tuition Fee Waiver + Annual Maintenance Allowance';
-        const incomePost = Number(fields.annual_income || 0);
-        const categoryPost = fields.category || 'General';
-
-        if (incomePost > 250000) {
-          reasons.push(`Annual family income (Rs. ${incomePost.toLocaleString('en-IN')}) exceeds the statutory limit of Rs. 2,50,000 for fee waiver.`);
+    // Save per-user eligibility history when authenticated
+    if (req.user?.user_id) {
+      await prisma.eligibilityCheckHistory.create({
+        data: {
+          user_id: req.user.user_id,
+          rule_id: rule.rule_id,
+          scheme_code: rule.scheme_code,
+          rule_version: rule.version,
+          inputs: fields,
+          is_eligible: evaluation.isEligible,
+          reasons: evaluation.reasons,
+          missing_fields: evaluation.missingFields
         }
-        if (categoryPost === 'General/Others' && incomePost > 100000) {
-          reasons.push(`General category income limit for special assistance is Rs. 1,00,000.`);
-        }
-        break;
-
-      case 'SCH-MERIT-02': // National Merit Scholarship
-        schemeTitle = 'National Merit Scholarship Scheme';
-        benefit = 'Annual Stipend of Rs. 12,000 / Academic Year';
-        const marksMerit = Number(fields.marks_percentage || 0);
-        const incomeMerit = Number(fields.annual_income || 0);
-
-        if (marksMerit < 80) {
-          reasons.push(`Academic score (${marksMerit}%) is below the required 80% merit threshold.`);
-        }
-        if (incomeMerit > 180000) {
-          reasons.push(`Annual family income (Rs. ${incomeMerit.toLocaleString('en-IN')}) exceeds the merit scholarship limit of Rs. 1,80,000.`);
-        }
-        break;
-
-      case 'AGR-KSN-01': // PM-KISAN Farmer Assistance
-        schemeTitle = 'PM-KISAN Financial Support';
-        benefit = 'Rs. 6,000 / Year Direct Benefit Transfer in 3 Installments';
-        const landSize = Number(fields.land_size || 0);
-        const isTaxpayer = fields.is_taxpayer === 'Yes' || fields.is_taxpayer === true;
-
-        if (landSize <= 0) {
-          reasons.push('Valid cultivable agricultural landholding reference required.');
-        }
-        if (isTaxpayer) {
-          reasons.push('Income tax paying individuals are ineligible under statutory PM-KISAN guidelines.');
-        }
-        break;
-
-      case 'HLT-CARD-01': // Universal Health Insurance (PM-JAY)
-        schemeTitle = 'Universal Health Insurance Card (PM-JAY)';
-        benefit = 'Cashless Hospital Coverage up to Rs. 5 Lakh per Family per Year';
-        const rationType = fields.ration_card_type || 'General';
-
-        if (rationType === 'General/None') {
-          reasons.push('Priority BPL, AAY (Antyodaya), or SECC beneficiary ration card required.');
-        }
-        break;
-
-      case 'INC-CERT-01': // Income Certificate Concession
-        schemeTitle = 'e-District Income Certificate Concession';
-        benefit = 'Official Verified Income Certificate for Statutory Concessions';
-        const incomeCert = Number(fields.annual_income || 0);
-        if (incomeCert > 800000) {
-          reasons.push('Declared income exceeds EWS statutory ceiling of Rs. 8,00,000.');
-        }
-        break;
-
-      case 'RTO-LIC-01': // Learner Driving License
-        schemeTitle = 'Learner Driving License (LLR)';
-        benefit = 'Official 6-Month Learner Driving License Permit';
-        const age = Number(fields.age || 0);
-        const fitnessPassed = fields.fitness_passed === 'Yes' || fields.fitness_passed === true;
-
-        if (age < 18) {
-          reasons.push(`Applicant age (${age} years) is below the statutory minimum of 18 years for motor vehicles.`);
-        }
-        if (!fitnessPassed) {
-          reasons.push('Physical fitness & vision declaration form self-certification required.');
-        }
-        break;
-
-      case 'HSG-APPL-01': // Urban Housing Allotment
-        schemeTitle = 'Urban Affordable Housing (PMAY)';
-        benefit = 'Subsidized House Allocation & Credit Linked Interest Subsidy';
-        const incomeHsg = Number(fields.annual_income || 0);
-        const ownsHouse = fields.owns_house === 'Yes' || fields.owns_house === true;
-
-        if (incomeHsg > 600000) {
-          reasons.push('Annual income exceeds EWS/LIG category maximum of Rs. 6,00,000.');
-        }
-        if (ownsHouse) {
-          reasons.push('Applicants owning a pucca house anywhere in India are ineligible under PMAY.');
-        }
-        break;
-
-      default:
-        schemeTitle = 'Government Scheme Verification';
-        benefit = 'Statutory Benefits Concession';
-        const genericIncome = Number(fields.annual_income || 0);
-        if (genericIncome > 250000) {
-          reasons.push('Family income exceeds statutory scheme threshold.');
-        }
+      });
     }
-
-    isEligible = reasons.length === 0;
 
     return res.json({
-      isEligible,
-      schemeCode: scheme_code,
-      schemeTitle,
-      benefit,
-      reasons: isEligible ? ['All scheme-specific statutory criteria satisfied!'] : reasons
+      isEligible: evaluation.isEligible,
+      schemeCode: rule.scheme_code,
+      schemeTitle: rule.scheme_title,
+      benefit: rule.benefit,
+      ruleVersion: rule.version,
+      reasons: evaluation.reasons,
+      missingFields: evaluation.missingFields,
+      matchedCriteria: evaluation.matchedCriteria,
+      disclaimer: PRELIMINARY_DISCLAIMER
     });
+  } catch (err: any) {
+    return sendStandardError(res, 500, 'SERVER_ERROR', err.message);
+  }
+};
+
+export const listActiveRules = async (_req: Request, res: Response) => {
+  try {
+    const rules = await prisma.eligibilityRule.findMany({
+      where: { is_active: true },
+      orderBy: [{ scheme_code: 'asc' }, { version: 'desc' }]
+    });
+
+    // Deduplicate to latest active version per scheme_code
+    const latestByScheme = new Map<string, any>();
+    for (const r of rules) {
+      if (!latestByScheme.has(r.scheme_code)) {
+        latestByScheme.set(r.scheme_code, r);
+      }
+    }
+
+    return res.json({
+      rules: Array.from(latestByScheme.values()),
+      disclaimer: PRELIMINARY_DISCLAIMER
+    });
+  } catch (err: any) {
+    return sendStandardError(res, 500, 'SERVER_ERROR', err.message);
+  }
+};
+
+export const getEligibilityHistory = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.user_id;
+    if (!userId) return sendStandardError(res, 401, 'UNAUTHORIZED', 'Not authenticated');
+
+    const history = await prisma.eligibilityCheckHistory.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' },
+      take: 50
+    });
+
+    return res.json({ history, disclaimer: PRELIMINARY_DISCLAIMER });
+  } catch (err: any) {
+    return sendStandardError(res, 500, 'SERVER_ERROR', err.message);
+  }
+};
+
+// Admin Endpoints
+export const adminListRules = async (_req: AuthRequest, res: Response) => {
+  try {
+    const rules = await prisma.eligibilityRule.findMany({
+      orderBy: [{ scheme_code: 'asc' }, { version: 'desc' }]
+    });
+    return res.json({ rules });
+  } catch (err: any) {
+    return sendStandardError(res, 500, 'SERVER_ERROR', err.message);
+  }
+};
+
+export const adminCreateRule = async (req: AuthRequest, res: Response) => {
+  try {
+    const { service_id, scheme_code, scheme_title, benefit, description, criteria, is_active, effective_from } = req.body;
+
+    const latest = await prisma.eligibilityRule.findFirst({
+      where: { scheme_code },
+      orderBy: { version: 'desc' }
+    });
+    const nextVersion = latest ? latest.version + 1 : 1;
+
+    const rule = await prisma.$transaction(async (tx) => {
+      if (is_active) {
+        await tx.eligibilityRule.updateMany({
+          where: { scheme_code, is_active: true },
+          data: { is_active: false }
+        });
+      }
+
+      return tx.eligibilityRule.create({
+        data: {
+          service_id: service_id || null,
+          scheme_code,
+          scheme_title,
+          version: nextVersion,
+          is_active: is_active ?? true,
+          benefit,
+          description: description || null,
+          criteria,
+          effective_from: effective_from ? new Date(effective_from) : new Date()
+        }
+      });
+    });
+
+    const traceId = (res.getHeader('X-Trace-Id') as string) || 'tr-rule-create';
+    await logAuditEvent(`admin:${req.user?.user_id}`, 'ELIGIBILITY_RULE_CREATED', `rule:${rule.rule_id}`, traceId, {
+      scheme_code: rule.scheme_code,
+      version: rule.version
+    });
+
+    return res.status(201).json({ message: 'Eligibility rule version created', rule });
+  } catch (err: any) {
+    return sendStandardError(res, 500, 'SERVER_ERROR', err.message);
+  }
+};
+
+export const adminToggleRuleActive = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { is_active } = req.body;
+
+    const rule = await prisma.eligibilityRule.findUnique({ where: { rule_id: id } });
+    if (!rule) return sendStandardError(res, 404, 'NOT_FOUND', 'Eligibility rule not found');
+
+    const updated = await prisma.eligibilityRule.update({
+      where: { rule_id: id },
+      data: { is_active: Boolean(is_active) }
+    });
+
+    const traceId = (res.getHeader('X-Trace-Id') as string) || 'tr-rule-toggle';
+    await logAuditEvent(`admin:${req.user?.user_id}`, 'ELIGIBILITY_RULE_TOGGLED', `rule:${id}`, traceId, {
+      is_active: updated.is_active
+    });
+
+    return res.json({ message: 'Eligibility rule updated', rule: updated });
   } catch (err: any) {
     return sendStandardError(res, 500, 'SERVER_ERROR', err.message);
   }

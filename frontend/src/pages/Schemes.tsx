@@ -1,12 +1,16 @@
 import React from 'react';
 import { Award, Calculator, ArrowRight, CheckCircle2, Heart, Sparkles, Sprout, Briefcase, Zap, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { CATALOG_HI } from '../i18n/catalogHi';
 
 interface SchemesProps {
   onOpenEligibility: () => void;
 }
 
 export const Schemes: React.FC<SchemesProps> = ({ onOpenEligibility }) => {
+  const { i18n } = useTranslation();
+  const isHindi = i18n.language === 'hi';
   const schemesList = [
     {
       code: 'MP-SCH-001',
@@ -98,11 +102,15 @@ export const Schemes: React.FC<SchemesProps> = ({ onOpenEligibility }) => {
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 bg-amber-400/20 text-amber-300 px-3.5 py-1 rounded-full text-xs font-extrabold border border-amber-400/30 uppercase tracking-wider">
             <Award className="w-4 h-4 text-amber-400" />
-            <span>2026 Official Welfare Schemes Catalog</span>
+            <span>{isHindi ? '2026 कल्याणकारी योजना निर्देशिका' : '2026 Official Welfare Schemes Catalog'}</span>
           </div>
-          <h1 className="text-3xl font-black tracking-tight text-white">Government Welfare & Social Benefit Schemes</h1>
+          <h1 className="text-3xl font-black tracking-tight text-white">
+            {isHindi ? 'सरकारी कल्याण एवं सामाजिक लाभ योजनाएं' : 'Government Welfare & Social Benefit Schemes'}
+          </h1>
           <p className="text-xs text-slate-200 max-w-2xl leading-relaxed">
-            Direct online application portal for women empowerment, youth skill stipends, farmer assistance, MSME loans, pensions, and tuition fee waivers.
+            {isHindi
+              ? 'महिला सशक्तिकरण, युवा कौशल, किसान सहायता, MSME ऋण, पेंशन और छात्रवृत्ति योजनाओं के लिए एकीकृत आवेदन पोर्टल।'
+              : 'Direct online application portal for women empowerment, youth skill stipends, farmer assistance, MSME loans, pensions, and tuition fee waivers.'}
           </p>
         </div>
 
@@ -111,13 +119,23 @@ export const Schemes: React.FC<SchemesProps> = ({ onOpenEligibility }) => {
           className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-6 py-3.5 rounded-2xl text-xs shadow-gold transition-all flex items-center gap-2 shrink-0"
         >
           <Calculator className="w-4 h-4" />
-          <span>Launch Eligibility Calculator</span>
+          <span>{isHindi ? 'पात्रता कैलकुलेटर खोलें' : 'Launch Eligibility Calculator'}</span>
         </button>
       </div>
 
       {/* Schemes Matrix */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {schemesList.map((sch) => (
+        {schemesList.map((rawSch) => {
+          const hi = isHindi ? CATALOG_HI[rawSch.code] : undefined;
+          const sch = {
+            ...rawSch,
+            title: hi?.title || rawSch.title,
+            dept: hi?.dept || rawSch.dept,
+            benefit: hi?.benefit || rawSch.benefit,
+            eligibility: hi?.eligibility || rawSch.eligibility,
+            tag: hi?.tag || rawSch.tag
+          };
+          return (
           <div key={sch.code} className="bg-white border border-[#E6ECF4] rounded-3xl p-6 shadow-soft space-y-4 flex flex-col justify-between card-hover hover:border-[#0B2A5B]/30 transition-all">
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -136,7 +154,7 @@ export const Schemes: React.FC<SchemesProps> = ({ onOpenEligibility }) => {
                 <div className="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-100 font-medium text-emerald-950 flex items-start gap-2">
                   <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-emerald-900 font-extrabold">Benefit: </strong>
+                    <strong className="text-emerald-900 font-extrabold">{isHindi ? 'लाभ: ' : 'Benefit: '}</strong>
                     <span>{sch.benefit}</span>
                   </div>
                 </div>
@@ -144,7 +162,7 @@ export const Schemes: React.FC<SchemesProps> = ({ onOpenEligibility }) => {
                 <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200/80 text-slate-600 flex items-start gap-2">
                   <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-slate-800 font-bold">Eligibility Criteria: </strong>
+                    <strong className="text-slate-800 font-bold">{isHindi ? 'पात्रता मानदंड: ' : 'Eligibility Criteria: '}</strong>
                     <span>{sch.eligibility}</span>
                   </div>
                 </div>
@@ -156,18 +174,19 @@ export const Schemes: React.FC<SchemesProps> = ({ onOpenEligibility }) => {
                 onClick={onOpenEligibility}
                 className="text-xs font-bold text-[#0B2A5B] hover:underline"
               >
-                Check Criteria
+                {isHindi ? 'मानदंड जांचें' : 'Check Criteria'}
               </button>
               <Link
                 to={`/apply/${sch.code}`}
                 className="bg-[#0B2A5B] hover:bg-[#12397A] text-white font-extrabold px-5 py-2.5 rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-sm"
               >
-                <span>Apply for Scheme</span>
+                <span>{isHindi ? 'आवेदन करें' : 'Apply for Scheme'}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
     </div>
