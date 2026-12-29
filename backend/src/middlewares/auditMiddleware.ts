@@ -1,5 +1,21 @@
 import prisma from '../utils/prisma';
 
+const SENSITIVE_KEY_PATTERN = /(password|token|secret|otp|authorization|cookie|aadhaar|pan|bank|ssn)/i;
+
+const redactObject = (input: Record<string, any>): Record<string, any> => {
+  const result: Record<string, any> = {};
+  for (const [key, value] of Object.entries(input || {})) {
+    if (SENSITIVE_KEY_PATTERN.test(key)) {
+      result[key] = '[REDACTED]';
+    } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+      result[key] = redactObject(value);
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+};
+
 export const logAuditEvent = async (
   actor: string,
   action: string,
@@ -8,12 +24,7 @@ export const logAuditEvent = async (
   metadata: Record<string, any> = {}
 ) => {
   try {
-    // Redact any sensitive keys if present (precautionary)
-    const redactedMeta = { ...metadata };
-    delete redactedMeta.password;
-    delete redactedMeta.token;
-    delete redactedMeta.password_hash;
-
+    const redactedMeta = redactObject(metadata);
     await prisma.auditLog.create({
       data: {
         actor,

@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, ShieldAlert, CheckCircle2, Lock, XCircle, RefreshCw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import { ConsentRecord } from '../types';
 import { useToast } from '../context/ToastContext';
 
 export const ConsentDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [consents, setConsents] = useState<ConsentRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -48,20 +50,20 @@ export const ConsentDashboard: React.FC = () => {
       
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6ECF4] pb-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#0B2A5B] tracking-tight">Consent Management Dashboard</h1>
+          <h1 className="text-3xl font-extrabold text-[#0B2A5B] tracking-tight">{t('consent.title')}</h1>
           <p className="text-slate-500 text-sm mt-1">
-            View, inspect, and revoke data sharing permissions granted to government services via SETU Gateway.
+            {t('consent.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-emerald-800 font-bold bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200 shrink-0">
           <Shield className="w-4 h-4 text-emerald-600" />
-          <span>Consent-Driven Privacy Policy Active</span>
+          <span>{t('consent.badge')}</span>
         </div>
       </div>
 
       {loading ? (
-        <div className="py-20 text-center text-slate-400">Loading active citizen consents...</div>
+        <div className="py-20 text-center text-slate-400">{t('consent.loading')}</div>
       ) : consents.length === 0 ? (
         <div className="bg-white border border-[#E6ECF4] rounded-3xl p-12 text-center text-slate-400 space-y-2 shadow-soft">
           <ShieldAlert className="w-12 h-12 text-slate-300 mx-auto" />

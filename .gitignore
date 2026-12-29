@@ -30,3 +30,4 @@ Thumbs.db
 # Other IDE files
 .idea/
 backend/prisma/dev.db
+backend/private_uploads/

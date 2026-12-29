@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  Search, FileCheck, Award, Building2, Clock, ArrowRight, ShieldCheck, CheckCircle2, ChevronRight, Bell, ExternalLink, Globe, Smartphone, CreditCard, Shield, Lock, FileText, Landmark
+  Search, FileCheck, Award, Building2, Clock, ArrowRight, ShieldCheck, CheckCircle2, ChevronRight, Bell, ExternalLink, Globe, Smartphone, CreditCard, Shield, Lock, FileText, Landmark, X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import api from '../services/api';
 import { ConnectorChip } from '../components/ConnectorChip';
 import { GovernmentBuildingCarousel } from '../components/GovernmentBuildingCarousel';
 
@@ -15,13 +16,48 @@ export const Home: React.FC<HomeProps> = ({ onOpenEligibility }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
 
   const isHindi = i18n.language === 'hi';
 
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setSuggestions([]);
+      setSearching(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setSearching(true);
+      api
+        .get(`/services?search=${encodeURIComponent(q)}`)
+        .then((res) => setSuggestions((res.data.services || []).slice(0, 6)))
+        .catch(() => setSuggestions([]))
+        .finally(() => setSearching(false));
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    setShowDropdown(false);
     if (searchQuery.trim()) {
       navigate(`/services?search=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      navigate('/services');
     }
   };
 
@@ -155,25 +191,93 @@ export const Home: React.FC<HomeProps> = ({ onOpenEligibility }) => {
               </p>
             </div>
 
-            {/* Search Bar */}
-            <form onSubmit={handleSearch} className="flex items-center bg-white border-2 border-[#E2E8F0] focus-within:border-[#08234D] rounded-2xl p-1.5 shadow-sm transition-all">
-              <div className="pl-3.5 text-slate-400">
-                <Search className="w-5 h-5" />
-              </div>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('hero.searchPlaceholder')}
-                className="w-full px-3 py-2 text-sm sm:text-base text-[#0F172A] bg-transparent focus:outline-none placeholder:text-slate-400 font-medium"
-              />
-              <button
-                type="submit"
-                className="bg-[#08234D] hover:bg-[#0F346C] text-white font-bold px-6 py-3 rounded-xl text-sm transition-colors shrink-0 shadow-sm border border-amber-500/30"
+            {/* Search Bar with Live Autocomplete */}
+            <div className="relative" ref={searchRef}>
+              <form
+                onSubmit={handleSearch}
+                className="flex items-center bg-white border-2 border-[#E2E8F0] focus-within:border-[#08234D] rounded-2xl p-1.5 shadow-sm transition-all"
               >
-                {t('hero.searchBtn')}
-              </button>
-            </form>
+                <div className="pl-3.5 text-slate-400 shrink-0">
+                  <Search className="w-5 h-5" />
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onFocus={() => setShowDropdown(true)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowDropdown(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setShowDropdown(false);
+                  }}
+                  placeholder={t('hero.searchPlaceholder')}
+                  className="w-full min-w-0 px-3 py-2 text-sm text-[#0F172A] bg-transparent focus:outline-none placeholder:text-slate-400 font-medium"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSuggestions([]);
+                    }}
+                    className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="bg-[#08234D] hover:bg-[#0F346C] text-white font-bold px-6 py-2.5 rounded-xl text-sm transition-colors shrink-0 shadow-sm border border-amber-500/30 cursor-pointer"
+                >
+                  {t('hero.searchBtn')}
+                </button>
+              </form>
+
+              {showDropdown && searchQuery.trim().length >= 2 && (
+                <div className="absolute left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 overflow-hidden">
+                  {searching ? (
+                    <div className="px-4 py-3 text-xs text-slate-500">
+                      {isHindi ? 'खोज रहे हैं...' : 'Searching services...'}
+                    </div>
+                  ) : suggestions.length === 0 ? (
+                    <div className="px-4 py-3 text-xs text-slate-500">
+                      {isHindi ? 'कोई मेल खाने वाली सेवा नहीं मिली।' : 'No matching services found.'}
+                    </div>
+                  ) : (
+                    <ul className="divide-y divide-slate-100">
+                      {suggestions.map((svc) => (
+                        <li key={svc.service_id}>
+                          <Link
+                            to={`/services/${svc.service_id}`}
+                            onClick={() => setShowDropdown(false)}
+                            className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold text-[#08234D] truncate">{svc.name}</div>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                {svc.code} • {svc.category}
+                              </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          </Link>
+                        </li>
+                      ))}
+                      <li>
+                        <button
+                          type="submit"
+                          onClick={handleSearch}
+                          className="w-full text-center px-4 py-2.5 text-xs font-bold text-[#08234D] bg-slate-50 hover:bg-slate-100 cursor-pointer"
+                        >
+                          {isHindi ? 'सभी परिणाम देखें →' : 'View all matching results →'}
+                        </button>
+                      </li>
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="flex items-center gap-4 text-xs font-semibold text-slate-500 pt-1">
               <span className="flex items-center gap-1 text-emerald-700 font-bold">

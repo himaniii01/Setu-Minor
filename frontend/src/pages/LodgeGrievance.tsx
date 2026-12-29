@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Send, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 
 export const LodgeGrievance: React.FC = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -50,9 +52,9 @@ export const LodgeGrievance: React.FC = () => {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-extrabold text-[#0B2A5B] tracking-tight">Lodge Citizen Grievance</h1>
+        <h1 className="text-3xl font-extrabold text-[#0B2A5B] tracking-tight">{t('grievance.title')}</h1>
         <p className="text-slate-500 text-sm max-w-md mx-auto">
-          Register your grievance or civic issue directly with the department for standardized SLA tracking.
+          {t('grievance.subtitle')}
         </p>
       </div>
 
@@ -62,7 +64,7 @@ export const LodgeGrievance: React.FC = () => {
           <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-2xl text-xs space-y-1 animate-fadeIn">
             <div className="flex items-center gap-2 font-bold text-emerald-800 text-sm">
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-              <span>Grievance Registered Successfully</span>
+              <span>{t('grievance.successTitle')}</span>
             </div>
             <p className="text-slate-700">Reference Number: <strong className="font-mono font-bold text-[#0B2A5B] text-sm">{submittedRef}</strong></p>
             <p className="text-slate-500">Track resolution progress under your Citizen Dashboard.</p>

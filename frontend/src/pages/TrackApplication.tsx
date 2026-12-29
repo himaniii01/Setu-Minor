@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Clock, ShieldCheck, AlertCircle, RefreshCw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import { ServiceApplication } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
@@ -8,6 +9,7 @@ import { Timeline } from '../components/Timeline';
 import { ConnectorChip } from '../components/ConnectorChip';
 
 export const TrackApplication: React.FC = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const refParam = searchParams.get('ref') || 'SETU-ED-2026-00045';
 
@@ -49,9 +51,9 @@ export const TrackApplication: React.FC = () => {
       
       {/* Title Header */}
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-extrabold text-[#0B2A5B] tracking-tight">Track Your Application</h1>
+        <h1 className="text-3xl font-extrabold text-[#0B2A5B] tracking-tight">{t('track.title')}</h1>
         <p className="text-slate-500 text-sm max-w-md mx-auto">
-          Enter your application reference number to check live processing status across government providers.
+          {t('track.subtitle')}
         </p>
       </div>
 
@@ -60,7 +62,7 @@ export const TrackApplication: React.FC = () => {
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Application Reference Number <span className="text-rose-500">*</span>
+              {t('track.refLabel')} <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" />

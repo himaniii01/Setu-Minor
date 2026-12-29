@@ -10,6 +10,7 @@ import { SideDrawer } from './components/SideDrawer';
 import { Footer } from './components/Footer';
 import { LoginModal } from './components/LoginModal';
 import { EligibilityModal } from './components/EligibilityModal';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
 import { ChatbotWidget } from './components/ChatbotWidget';
 
@@ -32,6 +33,7 @@ import { DocumentVault } from './pages/DocumentVault';
 import { ConsentDashboard } from './pages/ConsentDashboard';
 import { AdminHealthMonitor } from './pages/AdminHealthMonitor';
 import { AdminAuditLogs } from './pages/AdminAuditLogs';
+import { AdminPortal } from './pages/AdminPortal';
 
 export const AppContent: React.FC = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -74,22 +76,86 @@ export const AppContent: React.FC = () => {
             <Route path="/schemes" element={<Schemes onOpenEligibility={() => setIsEligibilityOpen(true)} />} />
             <Route path="/departments" element={<Departments />} />
             <Route path="/track" element={<TrackApplication />} />
-            <Route path="/grievances" element={<LodgeGrievance />} />
+            <Route
+              path="/grievances"
+              element={
+                <ProtectedRoute onRequireLogin={() => setIsLoginOpen(true)}>
+                  <LodgeGrievance />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/help" element={<HelpFaqs />} />
             <Route path="/about" element={<AboutSetu />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<TermsOfService />} />
-            <Route path="/apply/:code" element={<ApplyStepper />} />
+            <Route
+              path="/apply/:code"
+              element={
+                <ProtectedRoute onRequireLogin={() => setIsLoginOpen(true)}>
+                  <ApplyStepper />
+                </ProtectedRoute>
+              }
+            />
             
             {/* Secured Citizen Area */}
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/profile" element={<MyProfile />} />
-            <Route path="/vault" element={<DocumentVault />} />
-            <Route path="/consents" element={<ConsentDashboard />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute onRequireLogin={() => setIsLoginOpen(true)}>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute onRequireLogin={() => setIsLoginOpen(true)}>
+                  <MyProfile />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vault"
+              element={
+                <ProtectedRoute onRequireLogin={() => setIsLoginOpen(true)}>
+                  <DocumentVault />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/consents"
+              element={
+                <ProtectedRoute onRequireLogin={() => setIsLoginOpen(true)}>
+                  <ConsentDashboard />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Admin Suite */}
-            <Route path="/admin/health" element={<AdminHealthMonitor />} />
-            <Route path="/admin/audit" element={<AdminAuditLogs />} />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']} onRequireLogin={() => setIsLoginOpen(true)}>
+                  <AdminPortal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/health"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']} onRequireLogin={() => setIsLoginOpen(true)}>
+                  <AdminHealthMonitor />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/audit"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']} onRequireLogin={() => setIsLoginOpen(true)}>
+                  <AdminAuditLogs />
+                </ProtectedRoute>
+              }
+            />
 
             <Route path="*" element={<Home onOpenEligibility={() => setIsEligibilityOpen(true)} />} />
           </Routes>
@@ -99,7 +165,7 @@ export const AppContent: React.FC = () => {
         <ChatbotWidget />
 
         {/* Footer with thin emerald line & academic banner on every page */}
-        <Footer />
+        <Footer onOpenLogin={() => setIsLoginOpen(true)} />
       </div>
     </Router>
   );

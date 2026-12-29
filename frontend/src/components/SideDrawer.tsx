@@ -44,14 +44,19 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
   ];
 
   if (user) {
-    menuItems.push(
-      { label: 'My Dashboard', path: '/dashboard', icon: LayoutDashboard },
-      { label: 'My Citizen Profile', path: '/profile', icon: UserCheck },
-      { label: 'Document Vault', path: '/vault', icon: FileText },
-      { label: 'Consent Dashboard', path: '/consents', icon: Shield }
-    );
     if (user.role === 'ADMIN') {
-      menuItems.push({ label: 'Interoperability Health Monitor', path: '/admin/health', icon: Shield });
+      menuItems.push(
+        { label: 'Admin Control Portal', path: '/admin', icon: Shield },
+        { label: 'Interoperability Health Monitor', path: '/admin/health', icon: Shield },
+        { label: 'Audit Logs', path: '/admin/audit', icon: FileText }
+      );
+    } else {
+      menuItems.push(
+        { label: 'My Dashboard', path: '/dashboard', icon: LayoutDashboard },
+        { label: 'My Citizen Profile', path: '/profile', icon: UserCheck },
+        { label: 'Document Vault', path: '/vault', icon: FileText },
+        { label: 'Consent Dashboard', path: '/consents', icon: Shield }
+      );
     }
   }
 
